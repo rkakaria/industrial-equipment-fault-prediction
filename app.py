@@ -49,7 +49,9 @@ def visualizer(v_x, v_y, v_z, al, temp, history):
         )
         fig.update_yaxes(title_text = name, row = i, col = 1)
 
-    fig.update_xaxes(title_text = "Run number", row = len(parameters), col = 1, autorange = True)
+    layout = go.Layout(yaxis=dict(tickformat=".2"))
+
+    fig.update_xaxes(title_text = "Run number", row = len(parameters), col = 1)
 
     if len(runs) <= 20:
         fig.update_xaxes(dtick = 1)  #
@@ -65,7 +67,6 @@ def visualizer(v_x, v_y, v_z, al, temp, history):
     return fig, history
 
 def render_history(history):
-    # Reuse the visualizer with no new inputs, so it just plots the existing history
     fig, _ = visualizer("", "", "", "", "", history)
     return fig
 
