@@ -29,8 +29,6 @@ def fault_predictor(v_x, v_y, v_z, al, temp):
     elif al < 10 or al > 110:
         raise gr.Error("Please enter a value for Acoustic Level within range.")
     elif temp < 50 or temp > 110:
-        print(al)
-        print(temp)
         raise gr.Error("Please enter a value for Temperature within range.")
 
     x = pd.DataFrame([values], columns = columns)
@@ -40,6 +38,13 @@ def fault_predictor(v_x, v_y, v_z, al, temp):
         return f"<h1 style = 'text-align: center;'>Machine Status: <span style='color: #10b981;'>{result}</span></h1>"
     else:
         return f"<h1 style = 'text-align: center;'>Machine Status: <span style='color: #f52727;'>{result}</span></h1>"
+
+def visualizer(v_x, v_y, v_z, al, temp, history, status):
+    status = str(status)[80:-12]
+    vals = [round(float(v), 2) for v in (v_x, v_y, v_z, al, temp)]
+    vals.append(status)
+    history = history + [vals]
+    return build_figure(history), history
 
 def build_figure(history):
     parameters = ["X Vibration", "Y Vibration", "Z Vibration", "Acoustic Level", "Temperature"]
@@ -52,16 +57,19 @@ def build_figure(history):
             go.Scatter(
                 x = runs,
                 y = [row[i - 1] for row in history],
-                mode = "lines+markers",
+                mode = "lines+markers+text",
                 name = name,
                 showlegend = False,
+                text = [row[-1] for row in history],
+                cliponaxis=False
             ),
             row = i,
             col = 1,
         )
+        fig.update_traces(textposition = 'top center')
         fig.update_yaxes(title_text = name, row = i, col = 1)
 
-    fig.update_xaxes(title_text = "Run number", row = len(parameters), col = 1)
+    fig.update_xaxes(title_text = "Run Number", row = len(parameters), col = 1)
 
     if len(runs) <= 20:
         fig.update_xaxes(dtick = 1)
@@ -76,13 +84,6 @@ def build_figure(history):
         template = "plotly_white",
     )
     return fig
-
-
-def visualizer(v_x, v_y, v_z, al, temp, history):
-    vals = [round(float(v), 2) for v in (v_x, v_y, v_z, al, temp)]
-    history = history + [vals]
-    return build_figure(history), history
-
 
 def render_history(history):
     return build_figure(history)
@@ -117,7 +118,7 @@ with gr.Blocks() as demo:
                         examples = gr.Examples(examples = "examples", inputs = [x, y, z, acoustic, temp], examples_per_page = 9)
                     
             with gr.Row():
-                output = gr.Markdown("<h1 style = 'text-align: center;'>Machine Status: Undetermined</h1>")
+                status = gr.Markdown("<h1 style = 'text-align: center;'>Machine Status: Undetermined</h1>")
             
         with gr.Tab("Visualize") as visualize_tab:
             with gr.Column():
@@ -130,11 +131,11 @@ with gr.Blocks() as demo:
     submit.click(
         fn = fault_predictor,
         inputs = [x, y, z, acoustic, temp],
-        outputs = output,
+        outputs = status,
         api_name = "predict",
     ).success(
         fn = visualizer,
-        inputs = [x, y, z, acoustic, temp, history],
+        inputs = [x, y, z, acoustic, temp, history, status],
         outputs = [plot, history],
         api_name = "visualize"
     )
