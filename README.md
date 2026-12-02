@@ -20,3 +20,4 @@ Open the local URL shown in terminal in your browser. You can either enter in yo
 - [scikit-learn](https://scikit-learn.org/stable/index.html)
 - [pandas](https://pandas.pydata.org/)
 - [gradio](https://github.com/gradio-app/gradio)
+- [plotly](https://plotly.com/python/)
