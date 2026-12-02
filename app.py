@@ -2,13 +2,14 @@ import gradio as gr
 import pandas as pd
 import pickle
 import sklearn
+import datetime
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
 # prevents re-opening the model every time this file is reloaded
 if gr.NO_RELOAD:
     model = pickle.load(open('./model/model.sav', 'rb'))
-    columns = ['Vibration_X', 'Vibration_Y', 'Vibration_Z', 'Acoustic_Level', 'Temperature']
+    columns = ['Vibration_X_Normalized', 'Vibration_Y_Normalized', 'Vibration_Z_Normalized', 'Acoustic_Level_dB', 'Temperature_C']
 
 # processes inputs, runs the model, and returns predicted machine condition
 def fault_predictor(v_x, v_y, v_z, al, temp):
@@ -51,9 +52,9 @@ def visualizer(v_x, v_y, v_z, al, temp, history, status):
 
 # creates charts
 def build_figure(history):
-    parameters = ["X Vibration", "Y Vibration", "Z Vibration", "Acoustic Level", "Temperature"]
+    parameters = ["X Vibration<br>(Normalized)", "Y Vibration<br>(Normalized)", "Z Vibration<br>(Normalized)", "Acoustic Level<br>(dB)", "Temperature<br>(ºC)"]
 
-    fig = make_subplots(rows = 5, cols = 1, shared_xaxes = True, vertical_spacing = 0.04)
+    fig = make_subplots(rows = 5, cols = 1, shared_xaxes = True, vertical_spacing = 0.01)
     runs = list(range(1, len(history) + 1))
 
     for i, name in enumerate(parameters, start = 1):
@@ -95,13 +96,27 @@ def render_history(history):
     fig, _ = visualizer("", "", "", "", "", history)
     return fig
 
+# exports history as a CSV
+def export_history(history):
+    df = pd.DataFrame(history)
+    df.columns = columns + ['Status']
+
+    title = "runs" + "_" + str(datetime.datetime.now()) + ".csv"
+    df.to_csv(title)
+
+    gr.Info("History downloaded to active directory.")
+    return
+
+# UI design
 with gr.Blocks() as demo:
     fn = fault_predictor
 
-    title = gr.Markdown("<h1 style = 'text-align: center; font-size: 40px'>Rotating Industrial Equipment Fault Prediction</h1>")
+    title = gr.Markdown("<h1 style = 'text-align: center; font-size: 30px'>Rotating Industrial Equipment Fault Prediction</h1>")
 
     with gr.Tabs():
         with gr.Tab("Predict") as predict_tab:
+            status = gr.Markdown("<h1 style = 'text-align: center;'>Machine Status: Undetermined</h1>")
+
             with gr.Row():
                 with gr.Column():
                     submit_instructions = gr.Markdown("##### To assess your equipment's condition, enter the following values and press submit:")
@@ -118,15 +133,19 @@ with gr.Blocks() as demo:
                     with gr.Accordion("Show/hide examples"):
                         examples = gr.Examples(examples = "examples", inputs = [x, y, z, acoustic, temp], examples_per_page = 9)
             
-            submit = gr.Button("Submit", variant="primary")
-            clear = gr.ClearButton([x, y, z, acoustic, temp])
-
             with gr.Row():
-                status = gr.Markdown("<h1 style = 'text-align: center;'>Machine Status: Undetermined</h1>")
+                gr.Column()
+                submit = gr.Button("Submit", variant="primary", scale = 0, min_width = 200)
+                clear = gr.ClearButton([x, y, z, acoustic, temp], scale = 0, min_width = 200)
+                gr.Column()
             
         with gr.Tab("Visualize") as visualize_tab:
             with gr.Column():
-                gr.Markdown("## Your Machine History")
+                with gr.Row():
+                    gr.Markdown("# Your Machine History")
+                    download = gr.DownloadButton(label = "Download .csv", variant = "primary", scale = 0, min_width = 250)
+                    download.click(fn = export_history, inputs = history)
+
                 history = gr.BrowserState([])
                 plot = gr.Plot()
     
@@ -144,4 +163,4 @@ with gr.Blocks() as demo:
         api_name = "visualize"
     )
             
-demo.launch(theme = gr.themes.Ocean())
+demo.launch(theme = gr.themes.Ocean(), css=".gradio-container {background-color: #E9F6F6}")
