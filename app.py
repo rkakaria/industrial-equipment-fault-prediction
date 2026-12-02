@@ -5,10 +5,12 @@ import sklearn
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
+# prevents re-opening the model every time this file is reloaded
 if gr.NO_RELOAD:
     model = pickle.load(open('./model/model.sav', 'rb'))
     columns = ['Vibration_X', 'Vibration_Y', 'Vibration_Z', 'Acoustic_Level', 'Temperature']
 
+# processes inputs, runs the model, and returns predicted machine condition
 def fault_predictor(v_x, v_y, v_z, al, temp):
     try:
         v_x = float(v_x)
@@ -39,6 +41,7 @@ def fault_predictor(v_x, v_y, v_z, al, temp):
     else:
         return f"<h1 style = 'text-align: center;'>Machine Status: <span style='color: #f52727;'>{result}</span></h1>"
 
+# adds each new run to the history variable and calls build_figure
 def visualizer(v_x, v_y, v_z, al, temp, history, status):
     status = str(status)[80:-12]
     vals = [round(float(v), 2) for v in (v_x, v_y, v_z, al, temp)]
@@ -46,6 +49,7 @@ def visualizer(v_x, v_y, v_z, al, temp, history, status):
     history = history + [vals]
     return build_figure(history), history
 
+# creates charts
 def build_figure(history):
     parameters = ["X Vibration", "Y Vibration", "Z Vibration", "Acoustic Level", "Temperature"]
 
@@ -85,6 +89,7 @@ def build_figure(history):
     )
     return fig
 
+# reloads the charts each time the visualize tab is opened to prevent formatting issues
 def render_history(history):
     return build_figure(history)
     fig, _ = visualizer("", "", "", "", "", history)
@@ -107,16 +112,15 @@ with gr.Blocks() as demo:
                     z = gr.Textbox(label = 'Vibration - Z (Normalized)', info = 'Between 0 - 1.3') 
                     acoustic = gr.Textbox(label = 'Acoustic Level - dB', info = 'Between 10 - 110') 
                     temp = gr.Textbox(label = 'Temperature - ºC', info = 'Between 50 - 110') 
-
-                    with gr.Row():
-                        submit = gr.Button("Submit", variant="primary")
-                        clear = gr.ClearButton([x, y, z, acoustic, temp])
                 
                 with gr.Column():
                     example_instructions = gr.Markdown("##### Or, pre-populate an example by clicking a row of values:")
                     with gr.Accordion("Show/hide examples"):
                         examples = gr.Examples(examples = "examples", inputs = [x, y, z, acoustic, temp], examples_per_page = 9)
-                    
+            
+            submit = gr.Button("Submit", variant="primary")
+            clear = gr.ClearButton([x, y, z, acoustic, temp])
+
             with gr.Row():
                 status = gr.Markdown("<h1 style = 'text-align: center;'>Machine Status: Undetermined</h1>")
             
@@ -126,7 +130,7 @@ with gr.Blocks() as demo:
                 history = gr.BrowserState([])
                 plot = gr.Plot()
     
-            visualize_tab.select(fn=lambda: None, outputs=plot).then(fn=render_history, inputs=history, outputs=plot)
+            visualize_tab.select(fn=lambda: None, outputs=plot).then(fn = render_history, inputs = history, outputs = plot)
     
     submit.click(
         fn = fault_predictor,
