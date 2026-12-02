@@ -9,7 +9,7 @@ from plotly.subplots import make_subplots
 # prevents re-opening the model every time this file is reloaded
 if gr.NO_RELOAD:
     model = pickle.load(open('./model/model.sav', 'rb'))
-    columns = ['Vibration_X_Normalized', 'Vibration_Y_Normalized', 'Vibration_Z_Normalized', 'Acoustic_Level_dB', 'Temperature_C']
+    columns = ['Vibration_X', 'Vibration_Y', 'Vibration_Z', 'Acoustic_Level', 'Temperature']
 
 # processes inputs, runs the model, and returns predicted machine condition
 def fault_predictor(v_x, v_y, v_z, al, temp):
@@ -45,7 +45,7 @@ def fault_predictor(v_x, v_y, v_z, al, temp):
 # adds each new run to the history variable and calls build_figure
 def visualizer(v_x, v_y, v_z, al, temp, history, status):
     status = str(status)[80:-12]
-    vals = [round(float(v), 2) for v in (v_x, v_y, v_z, al, temp)]
+    vals = [float(v) for v in (v_x, v_y, v_z, al, temp)]
     vals.append(status)
     history = history + [vals]
     return build_figure(history), history
@@ -99,7 +99,8 @@ def render_history(history):
 # exports history as a CSV
 def export_history(history):
     df = pd.DataFrame(history)
-    df.columns = columns + ['Status']
+    display_columns = ['Vibration_X_Normalized', 'Vibration_Y_Normalized', 'Vibration_Z_Normalized', 'Acoustic_Level_dB', 'Temperature_C', 'Status']
+    df.columns = display_columns
 
     title = "runs" + "_" + str(datetime.datetime.now()) + ".csv"
     df.to_csv(title)
@@ -140,13 +141,14 @@ with gr.Blocks() as demo:
                 gr.Column()
             
         with gr.Tab("Visualize") as visualize_tab:
+            history = gr.BrowserState([])
+            
             with gr.Column():
                 with gr.Row():
                     gr.Markdown("# Your Machine History")
                     download = gr.DownloadButton(label = "Download .csv", variant = "primary", scale = 0, min_width = 250)
                     download.click(fn = export_history, inputs = history)
-
-                history = gr.BrowserState([])
+                
                 plot = gr.Plot()
     
             visualize_tab.select(fn=lambda: None, outputs=plot).then(fn = render_history, inputs = history, outputs = plot)
