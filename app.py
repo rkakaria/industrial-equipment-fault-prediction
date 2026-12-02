@@ -71,9 +71,9 @@ def build_figure(history):
             row = i,
             col = 1,
         )
-        fig.update_traces(textposition = 'top center')
         fig.update_yaxes(title_text = name, row = i, col = 1)
 
+    fig.update_traces(textposition = 'top center')
     fig.update_xaxes(title_text = "Run Number", row = len(parameters), col = 1)
 
     if len(runs) <= 20:
@@ -82,6 +82,7 @@ def build_figure(history):
     fig.update_yaxes(tickformat = ".2f")
 
     fig.update_layout(
+        hoverlabel_namelength=-1,
         autosize = True,
         height = 800,
         margin = dict(l = 60, r = 20, t = 20, b = 50),
