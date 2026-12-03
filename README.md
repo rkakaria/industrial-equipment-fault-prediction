@@ -17,7 +17,7 @@ python app.py
 Open the local URL shown in terminal in your browser. You can either enter in your own values for each parameter, or click on an example set of values to run the model. A visualization of the runs is available in the "Visualize" tab.
 
 ## Dependencies
-- [scikit-learn](https://scikit-learn.org/stable/index.html)
-- [pandas](https://pandas.pydata.org/)
-- [gradio](https://github.com/gradio-app/gradio)
-- [plotly](https://plotly.com/python/)
+- [scikit-learn 1.9.1](https://scikit-learn.org/stable/index.html)
+- [pandas 3.1.0](https://pandas.pydata.org/)
+- [gradio 6.32.0](https://github.com/gradio-app/gradio)
+- [plotly 5.24.1](https://plotly.com/python/)
