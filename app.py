@@ -43,6 +43,10 @@ def fault_predictor(v_x, v_y, v_z, al, temp):
     else:
         return f"<h1 style = 'text-align: center;'>Machine Status: <span style='color: #f52727;'>{result}</span></h1>"
 
+# resets status to "undetermined"
+def reset_status():
+    return gr.Markdown("<h1 style = 'text-align: center;'>Machine Status: Undetermined</h1>")
+
 # adds each new run to the history variable and calls build_figure
 def visualizer(v_x, v_y, v_z, al, temp, history, status):
     status = str(status)[80:-12]
@@ -141,6 +145,13 @@ with gr.Blocks() as demo:
                 submit = gr.Button("Submit", variant="primary", scale = 0, min_width = 200)
                 clear = gr.ClearButton([x, y, z, acoustic, temp], scale = 0, min_width = 200)
                 gr.Column()
+
+                clear.click(
+                    fn = reset_status,
+                    inputs = [],
+                    outputs = status,
+                    api_name = "reset"
+                )
             
         with gr.Tab("Visualize") as visualize_tab:
             history = gr.BrowserState([])
