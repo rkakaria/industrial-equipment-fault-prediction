@@ -3,6 +3,7 @@ import pandas as pd
 import pickle
 import sklearn
 import datetime
+import math
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
@@ -23,15 +24,15 @@ def fault_predictor(v_x, v_y, v_z, al, temp):
     except (TypeError, ValueError):
         raise gr.Error("Please enter a number in every field.")
     
-    if v_x < 0 or v_x > 1.3:
+    if v_x < 0 or v_x > 1.3 or math.isnan(v_x):
         raise gr.Error("Please enter a value for Vibration - X within range.")
-    elif v_y < 0 or v_y > 1.3:
+    elif v_y < 0 or v_y > 1.3 or math.isnan(v_y):
         raise gr.Error("Please enter a value for Vibration - Y within range.")
-    elif v_z < 0 or v_z > 1.3:
+    elif v_z < 0 or v_z > 1.3 or math.isnan(v_z):
         raise gr.Error("Please enter a value for Vibration - Z within range.")
-    elif al < 10 or al > 110:
+    elif al < 10 or al > 110 or math.isnan(al):
         raise gr.Error("Please enter a value for Acoustic Level within range.")
-    elif temp < 50 or temp > 110:
+    elif temp < 50 or temp > 110 or math.isnan(temp):
         raise gr.Error("Please enter a value for Temperature within range.")
 
     x = pd.DataFrame([values], columns = columns)
