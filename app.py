@@ -36,22 +36,22 @@ def fault_predictor(v_x, v_y, v_z, al, temp):
         raise gr.Error("Please enter a value for Temperature within range.")
 
     x = pd.DataFrame([values], columns = columns)
-    result = str(model.predict(x))[2:-2]
+    result = model.predict(x)[0]
 
-    if result == "Normal":
-        return f"<h1 style = 'text-align: center;'>Machine Status: <span style='color: #10b981;'>{result}</span></h1>"
-    else:
-        return f"<h1 style = 'text-align: center;'>Machine Status: <span style='color: #f52727;'>{result}</span></h1>"
+    color = "#10b981" if result == "Normal" else "#f52727"
+
+    html = f"<h1 style='text-align: center;'>Machine Status: <span style='color: {color};'>{result}</span></h1>"
+    
+    return html, result
 
 # resets status to "undetermined"
 def reset_status():
     return gr.Markdown("<h1 style = 'text-align: center;'>Machine Status: Undetermined</h1>")
 
 # adds each new run to the history variable and calls build_figure
-def visualizer(v_x, v_y, v_z, al, temp, history, status):
-    status = str(status)[80:-12]
+def visualizer(v_x, v_y, v_z, al, temp, history, last_label):
     vals = [float(v) for v in (v_x, v_y, v_z, al, temp)]
-    vals.append(status)
+    vals.append(last_label)
     history = history + [vals]
     return build_figure(history), history
 
@@ -99,8 +99,6 @@ def build_figure(history):
 # reloads the charts each time the visualize tab is opened to prevent formatting issues
 def render_history(history):
     return build_figure(history)
-    fig, _ = visualizer("", "", "", "", "", history)
-    return fig
 
 # exports history as a CSV
 def export_history(history):
@@ -159,6 +157,7 @@ with gr.Blocks() as demo:
             
         with gr.Tab("Visualize") as visualize_tab:
             history = gr.BrowserState([])
+            last_label = gr.State("")
             
             with gr.Column():
                 with gr.Row():
@@ -173,11 +172,11 @@ with gr.Blocks() as demo:
     submit.click(
         fn = fault_predictor,
         inputs = [x, y, z, acoustic, temp],
-        outputs = status,
+        outputs = [status, last_label],
         api_name = "predict",
     ).success(
         fn = visualizer,
-        inputs = [x, y, z, acoustic, temp, history, status],
+        inputs = [x, y, z, acoustic, temp, history, last_label],
         outputs = [plot, history],
         api_name = "visualize"
     )
