@@ -4,7 +4,6 @@ Industrial rotating equipment is subject to faults, which can be signaled by ove
 
 The goal of this project is to build a system that takes rotating equipment health readings (vibration in the X, Y, and Z axes; acoustic sound levels; and temperature) and classifies the machine's condition using a trained ML model. The primary goal is reliable fault detection. The system will: 
 - Classify each reading as one of the following: `Normal`, `Bearing Fault`, `Imbalance`, or `Overheating`. 
-- Explain each alert in plain language with a suggested action. 
 - Show history and trends so users can see patterns over time. 
 
 We utilize the [Rotating Equipment Multi Sensor Fault Dataset](https://www.kaggle.com/datasets/zoya77/rotating-equipment-multi-sensor-fault-dataset) from Kaggle user zoya77 to train our ML model. 
