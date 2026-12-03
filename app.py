@@ -104,14 +104,18 @@ def render_history(history):
 
 # exports history as a CSV
 def export_history(history):
-    df = pd.DataFrame(history)
     display_columns = ['Vibration_X_Normalized', 'Vibration_Y_Normalized', 'Vibration_Z_Normalized', 'Acoustic_Level_dB', 'Temperature_C', 'Status']
-    df.columns = display_columns
+
+    try:
+        df = pd.DataFrame(history)
+        df.columns = display_columns
+    except ValueError:
+        df = pd.DataFrame(columns = display_columns)
 
     title = "runs" + "_" + str(datetime.datetime.now()) + ".csv"
     df.to_csv(title)
-
     gr.Info("History downloaded to active directory.")
+
     return
 
 # UI design
