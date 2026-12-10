@@ -15,26 +15,60 @@ if gr.NO_RELOAD:
 # processes inputs, runs the model, and returns predicted machine condition
 def fault_predictor(v_x, v_y, v_z, al, temp):
     try:
-        v_x = float(v_x)
-        v_y = float(v_y)
-        v_z = float(v_z)
-        al = float(al)
-        temp = float(temp)
-        values = [v_x, v_y, v_z, al, temp]
-    except (TypeError, ValueError):
-        raise gr.Error("Please enter a number in every field.")
-    
-    if v_x < 0 or v_x > 1.3 or math.isnan(v_x):
-        raise gr.Error("Please enter a value for Vibration - X within range.")
-    if v_y < 0 or v_y > 1.3 or math.isnan(v_y):
-        raise gr.Error("Please enter a value for Vibration - Y within range.")
-    if v_z < 0 or v_z > 1.3 or math.isnan(v_z):
-        raise gr.Error("Please enter a value for Vibration - Z within range.")
-    if al < 10 or al > 110 or math.isnan(al):
-        raise gr.Error("Please enter a value for Acoustic Level within range.")
-    if temp < 50 or temp > 110 or math.isnan(temp):
-        raise gr.Error("Please enter a value for Temperature within range.")
+        x_name = "Vibration - X"
+        y_name = "Vibration - Y"
+        z_name = "Vibration - Z"
+        al_name = "Acoustic Level"
+        temp_name = "Temperature"
+        params = []
 
+        try:
+            v_x = float(v_x)
+            if not 0 <= v_x <= 1.3:
+                params.append(x_name)
+        except (TypeError, ValueError):
+            params.append(x_name)
+        try:
+            v_y = float(v_y)
+            if not 0 <= (v_y) <= 1.3:
+                params.append(y_name)
+        except (TypeError, ValueError):
+            params.append(y_name)
+        try:
+            v_z = float(v_z)
+            if not 0 <= (v_z) <= 1.3:
+                params.append(z_name)
+        except (TypeError, ValueError):
+            params.append(z_name)
+        try:
+            al = float(al)
+            if not 10 <= (al) <= 110:
+                params.append(al_name)
+        except (TypeError, ValueError):
+            params.append(al_name)
+        try:
+            temp = float(temp)
+            if not 50 < (temp) <= 110:
+                params.append(temp_name)
+        except (TypeError, ValueError):
+            params.append(temp_name)
+        
+        if params:         
+            raise ValueError()
+
+        values = [v_x, v_y, v_z, al, temp]
+    except ValueError:
+        params = list(dict.fromkeys(params))
+
+        vals = params[0]
+
+        if len(params) > 1:
+            params[-1] = "and " + params[-1]
+            vals = " ".join(params)
+        if len(params) > 2:
+            vals = ", ".join(params)
+        raise gr.Error("Please enter a numeric value for " + vals + " within range.") 
+    
     x = pd.DataFrame([values], columns = columns)
     result = model.predict(x)[0]
 
@@ -175,6 +209,7 @@ with gr.Blocks() as demo:
         inputs = [x, y, z, acoustic, temp],
         outputs = [status, last_label],
         api_name = "predict",
+        show_progress="hidden"
     ).success(
         fn = visualizer,
         inputs = [x, y, z, acoustic, temp, history, last_label],
