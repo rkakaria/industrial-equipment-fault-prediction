@@ -26,13 +26,13 @@ def fault_predictor(v_x, v_y, v_z, al, temp):
     
     if v_x < 0 or v_x > 1.3 or math.isnan(v_x):
         raise gr.Error("Please enter a value for Vibration - X within range.")
-    elif v_y < 0 or v_y > 1.3 or math.isnan(v_y):
+    if v_y < 0 or v_y > 1.3 or math.isnan(v_y):
         raise gr.Error("Please enter a value for Vibration - Y within range.")
-    elif v_z < 0 or v_z > 1.3 or math.isnan(v_z):
+    if v_z < 0 or v_z > 1.3 or math.isnan(v_z):
         raise gr.Error("Please enter a value for Vibration - Z within range.")
-    elif al < 10 or al > 110 or math.isnan(al):
+    if al < 10 or al > 110 or math.isnan(al):
         raise gr.Error("Please enter a value for Acoustic Level within range.")
-    elif temp < 50 or temp > 110 or math.isnan(temp):
+    if temp < 50 or temp > 110 or math.isnan(temp):
         raise gr.Error("Please enter a value for Temperature within range.")
 
     x = pd.DataFrame([values], columns = columns)
@@ -118,6 +118,8 @@ def export_history(history):
 
 # UI design
 with gr.Blocks() as demo:
+    history = gr.BrowserState([], storage_key = "machine_history", secret = "pick-any-fixed-string")
+
     fn = fault_predictor
 
     title = gr.Markdown("<h1 style = 'text-align: center; font-size: 30px'>Rotating Industrial Equipment Fault Prediction</h1>")
@@ -156,7 +158,6 @@ with gr.Blocks() as demo:
                 )
             
         with gr.Tab("Visualize") as visualize_tab:
-            history = gr.BrowserState([])
             last_label = gr.State("")
             
             with gr.Column():
@@ -180,5 +181,5 @@ with gr.Blocks() as demo:
         outputs = [plot, history],
         api_name = "visualize"
     )
-            
+
 demo.launch(theme = gr.themes.Ocean(), css=".gradio-container {background-color: #E9F6F6}")
