@@ -96,7 +96,7 @@ def build_figure(history):
         hoverlabel_namelength=-1,
         autosize = True,
         height = 800,
-        margin = dict(l = 60, r = 20, t = 20, b = 50),
+        margin = dict(l = 60, r = 20, t = 30, b = 50),
         hovermode = "x unified",
         template = "plotly_white",
     )
@@ -107,7 +107,7 @@ def build_figure(history):
         x = 1,
         xref = "paper",
         # xanchor = "right",
-        y = 2.1,
+        y = 2.9,
         yref = "y",
         bgcolor = "white",
         bordercolor = "black",
