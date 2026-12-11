@@ -1,9 +1,17 @@
 import gradio as gr
 import pandas as pd
 import pickle
-import math
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
+
+# define boundaries for each variable
+INPUTS = [
+    ("Vibration - X", 0, 1.3),
+    ("Vibration - Y", 0, 1.3),
+    ("Vibration - Z", 0, 1.3),
+    ("Acoustic Level", 10, 110),
+    ("Temperature", 50, 110),
+]
 
 # prevents re-opening the model every time this file is reloaded
 if gr.NO_RELOAD:
@@ -13,14 +21,6 @@ if gr.NO_RELOAD:
 
 # processes inputs, runs the model, and returns predicted machine condition
 def fault_predictor(v_x, v_y, v_z, al, temp):
-    INPUTS = [
-        ("Vibration - X", 0, 1.3),
-        ("Vibration - Y", 0, 1.3),
-        ("Vibration - Z", 0, 1.3),
-        ("Acoustic Level", 10, 110),
-        ("Temperature", 50, 110),
-    ]
-
     values, invalid = [], []
     for (name, low, high), val in zip(INPUTS, (v_x, v_y, v_z, al, temp)):
         try:
@@ -76,7 +76,7 @@ def build_figure(history):
                 mode = "lines+markers+text",
                 name = name,
                 showlegend = False,
-                text = [status_dict[row[-1]] for row in history],
+                text = [status_dict.get(row[-1], str(row[-1])) for row in history],
                 cliponaxis=False
             ),
             row = i,
@@ -111,7 +111,7 @@ def build_figure(history):
         yref = "y",
         bgcolor = "white",
         bordercolor = "black",
-        text = "N: Normal<br>BF: Bearing Fault<BR>I: Imbalance<br>OH: Overheating"
+        text = "N: Normal<br>BF: Bearing Fault<br>I: Imbalance<br>OH: Overheating"
     )
     
     return fig
@@ -166,7 +166,7 @@ with gr.Blocks() as demo:
                 with gr.Row():
                     gr.Markdown("# Your Machine History")
 
-                    download = gr.DownloadButton(label = "Download .csv", variant = "primary", scale = 0, min_width = 250)
+                    download = gr.Button("Download .csv", variant = "primary", scale = 0, min_width = 250)
 
                     download.click(
                         fn = None,
