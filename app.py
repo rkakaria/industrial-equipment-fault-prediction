@@ -1,7 +1,6 @@
 import gradio as gr
 import pandas as pd
 import pickle
-import sklearn
 import datetime
 import math
 import plotly.graph_objects as go
@@ -9,68 +8,41 @@ from plotly.subplots import make_subplots
 
 # prevents re-opening the model every time this file is reloaded
 if gr.NO_RELOAD:
-    model = pickle.load(open('./model/model.sav', 'rb'))
+    with open('./model/model.sav', 'rb') as f: 
+        model = pickle.load(f)
     columns = ['Vibration_X', 'Vibration_Y', 'Vibration_Z', 'Acoustic_Level', 'Temperature']
 
 # processes inputs, runs the model, and returns predicted machine condition
 def fault_predictor(v_x, v_y, v_z, al, temp):
-    try:
-        x_name = "Vibration - X"
-        y_name = "Vibration - Y"
-        z_name = "Vibration - Z"
-        al_name = "Acoustic Level"
-        temp_name = "Temperature"
-        params = []
+    INPUTS = [
+        ("Vibration - X", 0, 1.3),
+        ("Vibration - Y", 0, 1.3),
+        ("Vibration - Z", 0, 1.3),
+        ("Acoustic Level", 10, 110),
+        ("Temperature", 50, 110),
+    ]
 
+    values, invalid = [], []
+    for (name, low, high), val in zip(INPUTS, (v_x, v_y, v_z, al, temp)):
         try:
-            v_x = float(v_x)
-            if not 0 <= v_x <= 1.3:
-                params.append(x_name)
+            v = float(val)
         except (TypeError, ValueError):
-            params.append(x_name)
-        try:
-            v_y = float(v_y)
-            if not 0 <= (v_y) <= 1.3:
-                params.append(y_name)
-        except (TypeError, ValueError):
-            params.append(y_name)
-        try:
-            v_z = float(v_z)
-            if not 0 <= (v_z) <= 1.3:
-                params.append(z_name)
-        except (TypeError, ValueError):
-            params.append(z_name)
-        try:
-            al = float(al)
-            if not 10 <= (al) <= 110:
-                params.append(al_name)
-        except (TypeError, ValueError):
-            params.append(al_name)
-        try:
-            temp = float(temp)
-            if not 50 < (temp) <= 110:
-                params.append(temp_name)
-        except (TypeError, ValueError):
-            params.append(temp_name)
-        
-        if params:         
-            raise ValueError()
+            invalid.append(name)
+            continue
+        if not low <= v <= high:
+            invalid.append(name)
+            continue
+        values.append(v)
 
-        values = [v_x, v_y, v_z, al, temp]
-    except ValueError:
-        params = list(dict.fromkeys(params))
-
-        vals = params[0]
-
-        if len(params) > 1:
-            params[-1] = "and " + params[-1]
-            vals = " ".join(params)
-        if len(params) > 2:
-            vals = ", ".join(params)
-        raise gr.Error("Please enter a numeric value for " + vals + " within range.") 
+    if invalid:
+        if len(invalid) <= 2:
+            msg = " and ".join(invalid)
+        else:
+            msg = ", ".join(invalid[:-1]) + ", and " + invalid[-1]
+        raise gr.Error(f"Please enter a numeric value for {msg} within range.")
     
     x = pd.DataFrame([values], columns = columns)
-    result = model.predict(x)[0]
+    result = str(model.predict(x)[0])
 
     color = "#10b981" if result == "Normal" else "#f52727"
 
@@ -134,27 +106,9 @@ def build_figure(history):
 def render_history(history):
     return build_figure(history)
 
-# exports history as a CSV
-def export_history(history):
-    display_columns = ['Vibration_X_Normalized', 'Vibration_Y_Normalized', 'Vibration_Z_Normalized', 'Acoustic_Level_dB', 'Temperature_C', 'Status']
-
-    try:
-        df = pd.DataFrame(history)
-        df.columns = display_columns
-    except ValueError:
-        df = pd.DataFrame(columns = display_columns)
-
-    title = "runs" + "_" + str(datetime.datetime.now()) + ".csv"
-    df.to_csv(title)
-    gr.Info("History downloaded to active directory.")
-
-    return
-
 # UI design
 with gr.Blocks() as demo:
-    history = gr.BrowserState([], storage_key = "machine_history", secret = "pick-any-fixed-string")
-
-    fn = fault_predictor
+    history = gr.BrowserState([])
 
     title = gr.Markdown("<h1 style = 'text-align: center; font-size: 30px'>Rotating Industrial Equipment Fault Prediction</h1>")
 
@@ -197,8 +151,37 @@ with gr.Blocks() as demo:
             with gr.Column():
                 with gr.Row():
                     gr.Markdown("# Your Machine History")
+
                     download = gr.DownloadButton(label = "Download .csv", variant = "primary", scale = 0, min_width = 250)
-                    download.click(fn = export_history, inputs = history)
+
+                    # history.change(fn = export_history, inputs = history, outputs = download)
+                    # download = gr.Button("Download .csv", variant = "primary", scale = 0, min_width = 250)
+
+                    download.click(
+                        fn = None,
+                        inputs = history,
+                        outputs = None,
+                        js = r"""
+                        (history) => {
+                            const header = ['Vibration_X_Normalized', 'Vibration_Y_Normalized', 'Vibration_Z_Normalized', 'Acoustic_Level_dB', 'Temperature_C', 'Status'];
+                            const esc = (v) => '"' + String(v).replace(/"/g, '""') + '"';
+                            const rows = (history || []).map(row => row.map(esc).join(','));
+                            const csv = [header.join(','), ...rows].join('\n');
+
+                            const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+                            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                            const url = URL.createObjectURL(blob);
+
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = 'runs_' + stamp + '.csv';
+                            document.body.appendChild(a);
+                            a.click();
+                            a.remove();
+                            URL.revokeObjectURL(url);
+                        }
+                        """,
+                    )
                 
                 plot = gr.Plot()
     
