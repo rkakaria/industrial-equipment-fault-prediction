@@ -1,7 +1,6 @@
 import gradio as gr
 import pandas as pd
 import pickle
-import datetime
 import math
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
@@ -64,6 +63,7 @@ def visualizer(v_x, v_y, v_z, al, temp, history, last_label):
 # creates charts
 def build_figure(history):
     parameters = ["X Vibration<br>(Normalized)", "Y Vibration<br>(Normalized)", "Z Vibration<br>(Normalized)", "Acoustic Level<br>(dB)", "Temperature<br>(ºC)"]
+    status_dict = {"Normal":"N", "Bearing Fault":"BF", "Imbalance":"I", "Overheating":"OH"}
 
     fig = make_subplots(rows = 5, cols = 1, shared_xaxes = True, vertical_spacing = 0.01)
     runs = list(range(1, len(history) + 1))
@@ -76,7 +76,7 @@ def build_figure(history):
                 mode = "lines+markers+text",
                 name = name,
                 showlegend = False,
-                text = [row[-1] for row in history],
+                text = [status_dict[row[-1]] for row in history],
                 cliponaxis=False
             ),
             row = i,
@@ -100,6 +100,20 @@ def build_figure(history):
         hovermode = "x unified",
         template = "plotly_white",
     )
+
+    fig.add_annotation(
+        align = "left",
+        showarrow = False,
+        x = 1,
+        xref = "paper",
+        # xanchor = "right",
+        y = 2.1,
+        yref = "y",
+        bgcolor = "white",
+        bordercolor = "black",
+        text = "N: Normal<br>BF: Bearing Fault<BR>I: Imbalance<br>OH: Overheating"
+    )
+    
     return fig
 
 # reloads the charts each time the visualize tab is opened to prevent formatting issues
@@ -153,9 +167,6 @@ with gr.Blocks() as demo:
                     gr.Markdown("# Your Machine History")
 
                     download = gr.DownloadButton(label = "Download .csv", variant = "primary", scale = 0, min_width = 250)
-
-                    # history.change(fn = export_history, inputs = history, outputs = download)
-                    # download = gr.Button("Download .csv", variant = "primary", scale = 0, min_width = 250)
 
                     download.click(
                         fn = None,
